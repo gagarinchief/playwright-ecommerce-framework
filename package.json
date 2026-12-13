@@ -1,0 +1,28 @@
+{
+  "name": "playwright-ecommerce-framework",
+  "description": "Browser and API checks for a disposable Toolshop checkout",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "shop:up": "docker compose up -d --wait --wait-timeout 240",
+    "shop:down": "docker compose down -v",
+    "check": "tsc --noEmit && biome check .",
+    "format": "biome check --write .",
+    "test": "playwright test --project=api --project=chromium",
+    "test:api": "playwright test --project=api",
+    "test:smoke": "npm test -- --grep @smoke",
+    "test:all": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.0",
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3",
+    "zod": "4.6.7"
+  }
+}

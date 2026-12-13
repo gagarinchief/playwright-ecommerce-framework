@@ -1,0 +1,15 @@
+{
+  "files": {
+    "includes": [
+      "src/**",
+      "tests/**",
+      "playwright.config.ts",
+      "package.json",
+      "tsconfig.json",
+      "biome.json"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "javascript": { "formatter": { "quoteStyle": "single", "semicolons": "asNeeded" } },
+  "linter": { "rules": { "suspicious": { "noExplicitAny": "error" } } }
+}

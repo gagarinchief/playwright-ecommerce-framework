@@ -1,0 +1,57 @@
+name: toolshop-portfolio
+services:
+  mariadb:
+    image: yobasystems/alpine-mariadb@sha256:8bb25ca2d68c81118fcf745959560de2f316a178abf9decc8bb5b6f86c929084
+    environment:
+      MYSQL_ROOT_PASSWORD: disposable-admin
+      MYSQL_USER: user
+      MYSQL_PASSWORD: disposable-user
+      MYSQL_DATABASE: toolshop
+    healthcheck:
+      test: ['CMD-SHELL', "mysql -h 127.0.0.1 -uuser -p$$MYSQL_PASSWORD toolshop -e 'SELECT 1'"]
+      interval: 3s
+      timeout: 4s
+      retries: 40
+
+  laravel-api:
+    image: testsmith/practice-software-testing-sprint5-api@sha256:881cb7ecd76477994728648c0c16f6e9d2beed0f0217734843a32a7bb92553f0
+    environment:
+      APP_DEBUG: 'false'
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      DB_DATABASE: toolshop
+      DB_USERNAME: user
+      DB_PASSWORD: disposable-user
+      DISABLE_LOGGING: 'true'
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    command: ['sh', '-ec', 'php artisan migrate --seed --force && exec php-fpm']
+
+    volumes:
+      - assets:/var/www/public
+
+  web:
+    image: nginx@sha256:15306c4d74667b1bc983f3683fd35331b2eceb1325c860df6905b568b3a0ebbb
+    depends_on: [laravel-api]
+    volumes:
+      - assets:/var/www/public:ro
+      - ./infra/shop.conf:/etc/nginx/conf.d/default.conf:ro
+    ports: ['127.0.0.1:8091:80']
+    healthcheck:
+      test: ['CMD-SHELL', "wget -qO- http://127.0.0.1/products | grep -q 'price'"]
+      interval: 4s
+      timeout: 5s
+      retries: 45
+
+  angular-ui:
+    image: testsmith/practice-software-testing-sprint5-ui@sha256:f907d8daae32dc90ba900e964928d00bf0aabfab7067eaeeaa49f5a0f70c52e6
+    ports: ['127.0.0.1:14200:4200']
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:4200/ | grep -qi html']
+      interval: 4s
+      timeout: 5s
+      retries: 45
+
+volumes:
+  assets:
