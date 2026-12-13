@@ -1,8 +1,10 @@
 # Toolshop checkout · Playwright & TypeScript
 
-Does the saved invoice match what the shopper saw at checkout? This suite follows a purchase across the browser and the REST API of a locally running [Practice Software Testing](https://github.com/testsmith-io/practice-software-testing) store.
+Does the saved invoice match what the shopper saw at checkout? This suite follows a purchase through a locally running [Practice Software Testing](https://github.com/testsmith-io/practice-software-testing) store. The optional integration suite follows the same purchase into MariaDB and Apache Kafka through Debezium change data capture (CDC).
 
-**Start with the [checkout test](tests/browser/checkout.spec.ts).** It prepares a two-unit cart and a new buyer through HTTP, checks the price in the browser, confirms cash on delivery and reads the invoice back by ID. A second query checks that the buyer received exactly one invoice.
+**Start with [checkout across four layers](tests/events/checkout.spec.ts).** A shopper orders one pair of bolt cutters for $48.41. Playwright verifies the receipt, reads the invoice through REST and SQL, then matches its initial insert and final total update in Kafka. The test also waits for the store's queue worker to decrement inventory by exactly one.
+
+The [standard checkout flow](tests/browser/checkout.spec.ts) uses the REST API for setup and verification and runs without Kafka.
 
 ![Example of a local Playwright run, grouped by API and browser](docs/run.png)
 
@@ -33,6 +35,18 @@ Install the extra engines with `npx playwright install firefox webkit` before th
 
 **After testing**, run `npm run shop:down`. It removes the Compose stack and its disposable volumes, including test accounts and invoices. Run `npm run shop:up` again to start fresh.
 
+## SQL and Kafka
+
+Start from an empty stack. If you already ran the default suite, use `npm run shop:down` first. The integration overlay binds MariaDB, Kafka and Kafka Connect to loopback ports `23306`, `19092` and `18083`. The events profile requires Chromium.
+
+```sh
+npm run events:up
+npm run test:integration
+npm run shop:down
+```
+
+For SQL alone use `npm run sql:up` and `npm run test:sql`. To run just the Kafka scenarios against the events stack use `npm run test:events`. See [the event flow](docs/events.md) for message contracts, isolation and replay.
+
 ## Coverage
 
 | Suite | Scenarios | Examples |
@@ -42,8 +56,10 @@ Install the extra engines with `npx playwright install firefox webkit` before th
 | [Checkout](tests/browser/checkout.spec.ts) | 4 | Invoice reconciliation, quantity changes and sign-in outcomes |
 | [Recovery](tests/browser/recovery.spec.ts) | 2 | Search outage and payment rejection with targeted network interception |
 | [Accessibility](tests/browser/accessibility.spec.ts) | 2 | Keyboard search and axe checks on filter control names |
+| [SQL](tests/sql) | 5 | Physical rows, deletion, rejected writes and cent-level reconciliation |
+| [Events](tests/events) | 5 | Ordering, correlation, stock updates, duplicate delivery and quarantine |
 
-The full suite has **46 distinct scenarios**. Running the 15 browser scenarios on three engines gives **76 executions** including the 31 API checks. Use `npx playwright test --list` to see the current inventory.
+**56 distinct scenarios** produce **86 executions** across the two jobs. The default configuration runs 31 API checks once and 15 browser checks on three engines. The integration configuration runs five SQL and five Kafka checks once each.
 
 ## How the pieces fit
 
@@ -69,9 +85,9 @@ Read the [test strategy](docs/strategy.md) for risks, deliberate limits and debu
 
 ## Delivery
 
-The [GitHub Actions workflow](.github/workflows/quality.yml) checks types, formatting and lint rules before running the suite. Pull requests run API and Chromium. Pushes to `main` and the daily schedule run all engines. Manual runs offer full, smoke and API scopes. A test that passes only on retry fails the CI gate.
+The [GitHub Actions workflow](.github/workflows/quality.yml) checks types, formatting and lint rules before running the suite. Pull requests run API and Chromium. Pushes to `main` and the daily schedule run all engines and a separate integration job on an isolated runner. Manual runs offer full, integration, smoke and API scopes. A test that passes only on retry fails the CI gate.
 
-The artifact `toolshop-results` contains a single HTML file. Test titles, area, project, outcome and timing are included. Keep titles free of personal data. Full local traces may contain synthetic credentials and request bodies.
+The artifacts `toolshop-results` and `toolshop-integration` each contain a single HTML file. Test titles, area, project, outcome and timing are included. Keep titles free of personal data. Full local traces may contain synthetic credentials and request bodies.
 
 Optional deployment uses GitHub Pages. Select GitHub Actions as the Pages source, then set the repository variable `PUBLISH_SUMMARY` to `true`. Only a successful push to `main` deploys the standalone summary. Leave the variable unset to keep deployment disabled.
 

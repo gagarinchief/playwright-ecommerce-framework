@@ -2,7 +2,7 @@
 
 ## 1. Isolate the target with Compose
 
-A shared demo store can change between runs. The local stack fixes application builds by digest and seeds its own database. This costs a Docker download and currently assumes an x86-64 Linux container host. The UI image calls localhost on port 8091. The host UI port is 14200 to avoid common Windows port reservations. The database has no published host port.
+A shared demo store can change between runs. The local stack fixes application builds by digest and seeds its own database. This costs a Docker download and currently assumes an x86-64 Linux container host. The UI image calls localhost on port 8091. The host UI port is 14200 to avoid common Windows port reservations. The default stack keeps the database internal. The integration overlay exposes it on loopback for the SQL fixtures.
 
 The gateway serves static assets from the PHP image and sends dynamic requests to PHP-FPM. During development the PHP development server intermittently returned extra bytes after a 204. The gateway lets the request client keep strict HTTP parsing.
 

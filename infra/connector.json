@@ -1,0 +1,22 @@
+{
+  "connector.class": "io.debezium.connector.mariadb.MariaDbConnector",
+  "database.hostname": "mariadb",
+  "database.port": "3306",
+  "database.user": "capture",
+  "database.password": "disposable-capture",
+  "database.server.id": "5712",
+  "topic.prefix": "shop",
+  "database.include.list": "toolshop",
+  "table.include.list": "toolshop.invoices,toolshop.invoice_items,toolshop.products,toolshop.cart_items",
+  "column.include.list": "toolshop.invoices.(id|user_id|invoice_number|total|status),toolshop.invoice_items.(id|invoice_id|product_id|quantity|unit_price),toolshop.products.(id|stock),toolshop.cart_items.(id|cart_id|product_id|quantity)",
+  "snapshot.mode": "no_data",
+  "schema.history.internal.kafka.bootstrap.servers": "kafka:9092",
+  "schema.history.internal.kafka.topic": "schema-history.toolshop",
+  "include.schema.changes": "false",
+  "decimal.handling.mode": "string",
+  "heartbeat.interval.ms": "2000",
+  "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "key.converter.schemas.enable": "false",
+  "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "value.converter.schemas.enable": "false"
+}

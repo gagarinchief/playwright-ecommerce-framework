@@ -3,7 +3,9 @@
     "includes": [
       "src/**",
       "tests/**",
-      "playwright.config.ts",
+      "playwright*.config.ts",
+      "infra/*.mjs",
+      "infra/*.json",
       "package.json",
       "tsconfig.json",
       "biome.json"

@@ -1,6 +1,6 @@
 import type { APIRequestContext } from '@playwright/test'
 import { z } from 'zod'
-import { invoice, receipt } from './contracts'
+import { invoice, type Registration, receipt } from './contracts'
 import { read } from './response'
 
 export class InvoicesClient {
@@ -10,6 +10,22 @@ export class InvoicesClient {
   ) {}
   private get headers() {
     return { Authorization: `Bearer ${this.token}` }
+  }
+  async order(cartId: string, address: Registration['address']) {
+    const response = await this.request.post('/invoices', {
+      headers: this.headers,
+      data: {
+        cart_id: cartId,
+        billing_street: address.street,
+        billing_city: address.city,
+        billing_state: address.state,
+        billing_country: address.country,
+        billing_postal_code: address.postal_code,
+        payment_method: 'cash-on-delivery',
+        payment_details: {},
+      },
+    })
+    return read(response, receipt, 201)
   }
   async get(invoiceId: string) {
     return read(

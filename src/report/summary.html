@@ -92,7 +92,7 @@
       }
       .stats {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
         margin-top: 24px;
         gap: 22px;
       }
@@ -286,7 +286,8 @@
     <script>
       const $ = (selector) => document.querySelector(selector)
       const { rows, elapsed, started, status } = JSON.parse($('#data').textContent)
-      const label = (s) => (s === 'api' ? 'API' : s === 'webkit' ? 'WebKit' : s.charAt(0).toUpperCase() + s.slice(1))
+      const names = { api: 'API', webkit: 'WebKit', sql: 'SQL', events: 'Kafka' }
+      const label = (s) => names[s] ?? s.charAt(0).toUpperCase() + s.slice(1)
       const duration = (ms) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`)
       function element(parent, tag, text, cls = '') {
         const e = document.createElement(tag)

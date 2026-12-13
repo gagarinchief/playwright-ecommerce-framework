@@ -22,6 +22,8 @@ The cart fixture releases its ID in a finally block even when a dependent fixtur
 
 ## Diagnosis
 
+For SQL and event checks see [integration test diagnostics](events.md#diagnosis). The standard commands below use the default configuration.
+
 1. Run `docker compose ps` and verify the database, web gateway and UI health checks. If startup fails, inspect `docker compose logs --tail=80` locally.
 2. Run the failing project in isolation, for example `npx playwright test --project=firefox -g "Failed payment" --repeat-each=4 --workers=2`.
 3. Open `npm run report`. Inspect the failing assertion, DOM snapshot and request order in the retained trace. Keep traces private.

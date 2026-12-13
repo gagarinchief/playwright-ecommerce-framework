@@ -8,7 +8,12 @@
   },
   "scripts": {
     "shop:up": "docker compose up -d --wait --wait-timeout 240",
-    "shop:down": "docker compose down -v",
+    "shop:down": "docker compose -f compose.yaml -f compose.integration.yaml --profile events down -v",
+    "sql:up": "docker compose -f compose.yaml -f compose.integration.yaml up -d --wait --wait-timeout 240 && node infra/setup.mjs sql",
+    "events:up": "docker compose -f compose.yaml -f compose.integration.yaml --profile events up -d --wait --wait-timeout 240 && node infra/setup.mjs events",
+    "test:sql": "playwright test -c playwright.integration.config.ts --project=sql",
+    "test:events": "playwright test -c playwright.integration.config.ts --project=events",
+    "test:integration": "playwright test -c playwright.integration.config.ts",
     "check": "tsc --noEmit && biome check .",
     "format": "biome check --write .",
     "test": "playwright test --project=api --project=chromium",
@@ -22,6 +27,8 @@
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "1.66.0",
     "@types/node": "22.20.8",
+    "kafkajs": "2.2.4",
+    "mysql2": "3.26.6",
     "typescript": "5.9.3",
     "zod": "4.6.7"
   }
