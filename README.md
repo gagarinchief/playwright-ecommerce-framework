@@ -1,4 +1,6 @@
-# Toolshop checkout · Playwright & TypeScript
+# Toolshop QA · Playwright, TypeScript, SQL & Kafka
+
+[UI and API](#run-locally) · [SQL and Kafka](#sql-and-kafka) · [Coverage](#coverage) · [CI/CD](#delivery) · [AI evaluation roadmap](#ai-evaluation-roadmap)
 
 Does the saved invoice match what the shopper saw at checkout? This suite follows a purchase through a locally running [Practice Software Testing](https://github.com/testsmith-io/practice-software-testing) store. The optional integration suite follows the same purchase into MariaDB and Apache Kafka through Debezium change data capture (CDC).
 
@@ -90,6 +92,21 @@ The [GitHub Actions workflow](.github/workflows/quality.yml) checks types, forma
 The artifacts `toolshop-results` and `toolshop-integration` each contain a single HTML file. Test titles, area, project, outcome and timing are included. Keep titles free of personal data. Full local traces may contain synthetic credentials and request bodies.
 
 Optional deployment uses GitHub Pages. Select GitHub Actions as the Pages source, then set the repository variable `PUBLISH_SUMMARY` to `true`. Only a successful push to `main` deploys the standalone summary. Leave the variable unset to keep deployment disabled.
+
+## AI evaluation roadmap
+
+**Planned integration.** The current repository provides the execution layer. The two agents and the evaluation gate are proposed for a separate companion project. All existing test commands run without an AI provider or API key. The coverage totals above count only implemented tests.
+
+The first benchmark would use a rule already covered by the [cart tests](tests/api/carts.spec.ts). A shopper can have at most one Thor Hammer in a cart. Can a generated test catch a defect that allows a quantity of two through an edit?
+
+| Stage | Planned responsibility | Evidence for review |
+| --- | --- | --- |
+| Test design agent | Turn issue acceptance criteria into scenarios for adding, editing and rejecting quantities | Criterion IDs linked to scenarios and expected outcomes |
+| Automation agent | Generate a Playwright spec using the existing clients and fixtures | Spec diff and compilation result |
+| Independent gate | Run the spec in isolation against a known-good baseline and a controlled faulty implementation | Baseline result, assertion that detected the defect and repeat-run results |
+| Human review | Inspect the diff and evidence before accepting generated code | Approval or a concrete reason for rework |
+
+For this example, the gate would require the test to pass on the baseline and fail on the faulty implementation because the quantity limit was broken. A timeout or setup failure would earn no detection credit. The agents would have no write access to the benchmark, seeded defects or scoring rules.
 
 ## Scope and credits
 
