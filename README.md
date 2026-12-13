@@ -1,6 +1,6 @@
 # Toolshop QA · Playwright, TypeScript, SQL & Kafka
 
-[UI and API](#run-locally) · [SQL and Kafka](#sql-and-kafka) · [Coverage](#coverage) · [CI/CD](#delivery) · [AI evaluation roadmap](#ai-evaluation-roadmap)
+[UI and API](#run-locally) · [SQL and Kafka](#sql-and-kafka) · [Coverage](#coverage) · [CI/CD](#delivery) · [AI test evaluation](#ai-test-evaluation)
 
 Does the saved invoice match what the shopper saw at checkout? This suite follows a purchase through a locally running [Practice Software Testing](https://github.com/testsmith-io/practice-software-testing) store. The optional integration suite follows the same purchase into MariaDB and Apache Kafka through Debezium change data capture (CDC).
 
@@ -93,20 +93,29 @@ The artifacts `toolshop-results` and `toolshop-integration` each contain a singl
 
 Optional deployment uses GitHub Pages. Select GitHub Actions as the Pages source, then set the repository variable `PUBLISH_SUMMARY` to `true`. Only a successful push to `main` deploys the standalone summary. Leave the variable unset to keep deployment disabled.
 
-## AI evaluation roadmap
+## AI test evaluation
 
-**Planned integration.** The current repository provides the execution layer. The two agents and the evaluation gate are proposed for a separate companion project. All existing test commands run without an AI provider or API key. The coverage totals above count only implemented tests.
+[AI Quality Engineering](https://github.com/gagarinchief/ai-quality-engineering) is the private companion project. Two agents design and automate ten cart scenarios. It reuses this suite's typed product and cart clients. Each generated test can run against the same disposable Toolshop API as the [handwritten cart tests](tests/api/carts.spec.ts).
 
-The first benchmark would use a rule already covered by the [cart tests](tests/api/carts.spec.ts). A shopper can have at most one Thor Hammer in a cart. Can a generated test catch a defect that allows a quantity of two through an edit?
+**Why check the generated tests?** The first version of one test added a Thor Hammer and checked that the cart held one. It passed even when a faulty store allowed a second hammer. The improved version attempts the duplicate add, checks HTTP 400 and reads the cart again to confirm the quantity stayed at one.
 
-| Stage | Planned responsibility | Evidence for review |
-| --- | --- | --- |
-| Test design agent | Turn issue acceptance criteria into scenarios for adding, editing and rejecting quantities | Criterion IDs linked to scenarios and expected outcomes |
-| Automation agent | Generate a Playwright spec using the existing clients and fixtures | Spec diff and compilation result |
-| Independent gate | Run the spec in isolation against a known-good baseline and a controlled faulty implementation | Baseline result, assertion that detected the defect and repeat-run results |
-| Human review | Inspect the diff and evidence before accepting generated code | Approval or a concrete reason for rework |
+The companion evaluates these tests against ten controlled defects in its own local HTTP service. The command below checks compatibility with the actual Toolshop API. The existing UI, API, SQL and Kafka suites run independently and their coverage totals exclude these ten scenarios.
 
-For this example, the gate would require the test to pass on the baseline and fail on the faulty implementation because the quantity limit was broken. A timeout or setup failure would earn no detection credit. The agents would have no write access to the benchmark, seeded defects or scoring rules.
+With both private repositories checked out side by side, start here with Node.js 24 and Docker running.
+
+```sh
+npm run shop:up
+cd ../ai-quality-engineering
+npm ci
+npm run verify:companion
+npm run image
+npm run test:toolshop
+# Open runs/toolshop/index.html
+cd ../playwright-ecommerce-framework
+npm run shop:down
+```
+
+The check uses recorded model responses and needs no model credentials. The last command removes the disposable store and its volumes.
 
 ## Scope and credits
 
