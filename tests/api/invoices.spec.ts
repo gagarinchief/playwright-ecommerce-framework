@@ -1,4 +1,28 @@
+import { InvoicesClient } from '../../src/api/invoices.client'
+import { makeCustomer } from '../../src/factories/customer'
 import { expect, test } from '../../src/fixtures/api'
+
+test('A second signed-in shopper cannot read the first shopper’s invoice', async ({
+  buyer,
+  customers,
+  http,
+  filledCart,
+  invoices,
+}) => {
+  const receipt = await invoices.order(filledCart.id, buyer.address)
+  expect(await invoices.get(receipt.id)).toMatchObject({ id: receipt.id, user_id: buyer.id })
+  const other = makeCustomer(buyer.address)
+  const second = await customers.register(other)
+  expect(second.id).not.toBe(buyer.id)
+  const { access_token } = await customers.login(other)
+  const outsider = new InvoicesClient(http, access_token)
+  expect(await outsider.history()).toEqual({ total: 0, data: [] })
+  const denied = await http.get(`/invoices/${receipt.id}`, {
+    headers: { Authorization: `Bearer ${access_token}` },
+  })
+  expect([403, 404]).toContain(denied.status())
+  expect(await denied.text()).not.toContain(receipt.invoice_number)
+})
 
 test('A new shopper has an empty invoice history', async ({ invoices }) => {
   expect(await invoices.history()).toEqual({ total: 0, data: [] })

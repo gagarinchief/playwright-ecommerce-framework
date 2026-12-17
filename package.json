@@ -1,7 +1,7 @@
 {
   "name": "playwright-ecommerce-framework",
   "description": "Browser and API checks for a disposable Toolshop checkout",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "engines": {
     "node": ">=22.18"

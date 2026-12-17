@@ -22,6 +22,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      integration: ${{ steps.paths.outputs.integration }}
+    steps:
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: paths
+        env:
+          SUITE: ${{ inputs.suite || 'full' }}
+        run: |
+          integration=true
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # Compare the PR merge result with its base. Include shared dependencies and deletions.
+            if git diff --quiet --no-renames HEAD^1 HEAD -- src/ tests/events/ tests/sql/ \
+                infra/ 'compose*.yaml' 'playwright*.ts' package.json package-lock.json \
+                tsconfig.json .nvmrc .github/workflows/quality.yml; then
+              integration=false
+            fi
+          elif [[ "$SUITE" != full && "$SUITE" != integration ]]; then
+            integration=false
+          fi
+          echo "integration=$integration" >> "$GITHUB_OUTPUT"
+
   verify:
     if: inputs.suite != 'integration'
     runs-on: ubuntu-24.04
@@ -74,7 +102,8 @@ jobs:
           path: summary
 
   integration:
-    if: github.event_name == 'push' || github.event_name == 'schedule' || inputs.suite == 'integration' || inputs.suite == 'full'
+    needs: scope
+    if: needs.scope.outputs.integration == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

@@ -4,9 +4,11 @@ import { PackingConsumer } from '../events/packing'
 import { broker, ChangeStream } from '../events/stream'
 import { test as base } from './sql'
 
+type Send = (id: string, values: unknown[]) => Promise<void>
 type Fixtures = {
   changes: ChangeStream
-  replay: (id: string, values: unknown[]) => Promise<void>
+  replay: Send
+  packing: { send: Send; stop: () => Promise<void>; start: () => Promise<void> }
 }
 
 export const test = base.extend<Fixtures>({
@@ -21,16 +23,27 @@ export const test = base.extend<Fixtures>({
     }
   },
   // Only replay tests run the example consumer. Synthetic messages never enter a CDC topic.
+  replay: async ({ packing }, use) => use(packing.send),
   // biome-ignore lint/correctness/noEmptyPattern: Playwright requires an explicit fixture argument.
-  replay: async ({}, use) => {
-    const packing = new PackingConsumer()
+  packing: async ({}, use) => {
+    let active: PackingConsumer | undefined
+    async function start() {
+      if (active) throw new Error('Consumer already active')
+      active = new PackingConsumer()
+      await active.start()
+    }
+    async function stop() {
+      const current = active
+      active = undefined
+      await current?.close()
+    }
     const producer = broker('qa-replay').producer({
       createPartitioner: Partitioners.DefaultPartitioner,
     })
     try {
-      await packing.start()
+      await start()
       await producer.connect()
-      await use(async (id, values) => {
+      const send: Send = async (id, values) => {
         await producer.send({
           topic: topics.replay,
           messages: values.map((value) => ({
@@ -38,9 +51,10 @@ export const test = base.extend<Fixtures>({
             value: JSON.stringify(value),
           })),
         })
-      })
+      }
+      await use({ send, stop, start })
     } finally {
-      await Promise.all([producer.disconnect(), packing.close()])
+      await Promise.all([producer.disconnect(), stop()])
     }
   },
 })

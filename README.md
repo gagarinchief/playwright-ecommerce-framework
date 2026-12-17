@@ -53,15 +53,15 @@ For SQL alone use `npm run sql:up` and `npm run test:sql`. To run just the Kafka
 
 | Suite | Scenarios | Examples |
 | --- | ---: | --- |
-| [API](tests/api) | 31 | Pagination, quantity limits, validation, user profiles and rejected invoices |
+| [API](tests/api) | 32 | Invoice ownership, pagination, quantity limits, validation, user profiles and rejected invoices |
 | [Catalog](tests/browser/catalog.spec.ts) | 7 | Search, price sorting, quantity controls, comparison and cart persistence |
 | [Checkout](tests/browser/checkout.spec.ts) | 4 | Invoice reconciliation, quantity changes and sign-in outcomes |
 | [Recovery](tests/browser/recovery.spec.ts) | 2 | Search outage and payment rejection with targeted network interception |
 | [Accessibility](tests/browser/accessibility.spec.ts) | 2 | Keyboard search and axe checks on filter control names |
 | [SQL](tests/sql) | 5 | Physical rows, deletion, rejected writes and cent-level reconciliation |
-| [Events](tests/events) | 5 | Ordering, correlation, stock updates, duplicate delivery and quarantine |
+| [Events](tests/events) | 6 | Ordering, correlation, stock updates, duplicate delivery, restart and quarantine |
 
-**56 distinct scenarios** produce **86 executions** across the two jobs. The default configuration runs 31 API checks once and 15 browser checks on three engines. The integration configuration runs five SQL and five Kafka checks once each.
+**58 distinct scenarios** produce **88 executions** across the two jobs. The default configuration runs 32 API checks once and 15 browser checks on three engines. The integration configuration runs five SQL and six Kafka checks once each.
 
 ## How the pieces fit
 
@@ -87,7 +87,7 @@ Read the [test strategy](docs/strategy.md) for risks, deliberate limits and debu
 
 ## Delivery
 
-The [GitHub Actions workflow](.github/workflows/quality.yml) checks types, formatting and lint rules before running the suite. Pull requests run API and Chromium. Pushes to `main` and the daily schedule run all engines and a separate integration job on an isolated runner. Manual runs offer full, integration, smoke and API scopes. A test that passes only on retry fails the CI gate.
+The [GitHub Actions workflow](.github/workflows/quality.yml) checks types, formatting and lint rules before running the suite. Pull requests run API and Chromium. Changes to shared source, SQL or Kafka tests, infrastructure, dependencies or runner configuration also trigger the integration job before merge. Pushes to `main` and the daily schedule run all engines and a separate integration job on an isolated runner. Manual runs offer full, integration, smoke and API scopes. A test that passes only on retry fails the CI gate.
 
 The artifacts `toolshop-results` and `toolshop-integration` each contain a single HTML file. Test titles, area, project, outcome and timing are included. Keep titles free of personal data. Full local traces may contain synthetic credentials and request bodies.
 
@@ -95,13 +95,13 @@ Optional deployment uses GitHub Pages. Select GitHub Actions as the Pages source
 
 ## AI test evaluation
 
-[AI Quality Engineering](https://github.com/gagarinchief/ai-quality-engineering) is the private companion project. Two agents design and automate ten cart scenarios. It reuses this suite's typed product and cart clients. Each generated test can run against the same disposable Toolshop API as the [handwritten cart tests](tests/api/carts.spec.ts).
+[AI Quality Engineering](https://github.com/gagarinchief/ai-quality-engineering) is the companion project. Two agents design and automate ten cart scenarios. It reuses this suite's typed product and cart clients. Each generated test can run against the same disposable Toolshop API as the [handwritten cart tests](tests/api/carts.spec.ts).
 
 **Why check the generated tests?** The first version of one test added a Thor Hammer and checked that the cart held one. It passed even when a faulty store allowed a second hammer. The improved version attempts the duplicate add, checks HTTP 400 and reads the cart again to confirm the quantity stayed at one.
 
 The companion evaluates these tests against ten controlled defects in its own local HTTP service. The command below checks compatibility with the actual Toolshop API. The existing UI, API, SQL and Kafka suites run independently and their coverage totals exclude these ten scenarios.
 
-With both private repositories checked out side by side, start here with Node.js 24 and Docker running.
+With both repositories checked out side by side, start here with Node.js 24 and Docker running.
 
 ```sh
 npm run shop:up

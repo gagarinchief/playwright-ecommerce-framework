@@ -29,11 +29,7 @@ test('Replaying a genuine invoice line does not double the units to pack', async
   await expect.poll(packed, { timeout: 15000 }).toEqual([{ ...expected, deliveries: 2 }])
 })
 
-test('A malformed line is quarantined and the next valid line still arrives', async ({
-  changes,
-  replay,
-  db,
-}) => {
+function sampleLine() {
   const id = randomUUID().replaceAll('-', '').slice(0, 26)
   const row = {
     id,
@@ -48,6 +44,40 @@ test('A malformed line is quarantined and the next valid line still arrives', as
     before: null,
     after: row,
   }
+  return { id, row, envelope }
+}
+
+test('A replacement packing consumer drains the backlog without double-counting units', async ({
+  packing,
+  db,
+}) => {
+  const first = sampleLine()
+  const checkpoint = sampleLine()
+  const next = sampleLine()
+  const waitForLine = (id: string, deliveries: number) =>
+    expect
+      .poll(() => db.packed(id), { timeout: 15000 })
+      .toMatchObject([{ line_id: id, units: 3, deliveries }])
+  await packing.send(first.id, [first.envelope])
+  // The next record in the same partition proves processing advanced past the first.
+  await packing.send(checkpoint.id, [checkpoint.envelope])
+  await waitForLine(checkpoint.id, 1)
+  await waitForLine(first.id, 1)
+  await packing.stop()
+  await packing.send(first.id, [first.envelope])
+  await packing.send(next.id, [next.envelope])
+  expect(await db.packed(next.id)).toEqual([])
+  await packing.start()
+  await waitForLine(next.id, 1)
+  await waitForLine(first.id, 2)
+})
+
+test('A malformed line is quarantined and the next valid line still arrives', async ({
+  changes,
+  replay,
+  db,
+}) => {
+  const { id, row, envelope } = sampleLine()
   await replay(id, [{ ...envelope, after: { ...row, quantity: -1 } }, envelope])
   const dead = () => changes.forKey(topics.dead, id).map((r) => r.value)
   await expect.poll(dead, { timeout: 15000 }).toEqual([
